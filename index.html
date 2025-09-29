@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قارئ القصص الألمانية التفاعلي</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #e0e0e0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .story-container {
+            padding: 60px 50px;
+            background: white;
+            line-height: 2.2;
+            font-size: 24px;
+            direction: ltr;
+            text-align: left;
+            font-weight: 400;
+        }
+
+        .story-title {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 2.8em;
+            margin-bottom: 50px;
+            text-decoration: underline;
+            text-decoration-color: #3498db;
+            font-weight: 600;
+        }
+
+        .sentence {
+            display: inline;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 4px 6px;
+            border-radius: 6px;
+            margin: 2px 0;
+        }
+
+        .sentence:hover {
+            background-color: #e8f4fd;
+        }
+
+        .sentence.active {
+            background-color: #ffeb3b;
+            color: #1976d2;
+            font-weight: bold;
+            animation: highlight 0.6s ease-in-out;
+            box-shadow: 0 2px 10px rgba(255, 235, 59, 0.4);
+        }
+
+        @keyframes highlight {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+
+        .word {
+            cursor: pointer;
+            position: relative;
+            display: inline-block;
+            transition: all 0.2s ease;
+            padding: 2px;
+            border-radius: 3px;
+        }
+
+        .word:hover {
+            color: #e74c3c;
+            font-weight: bold;
+            background-color: #fdf2e9;
+        }
+
+        .translation {
+            position: absolute;
+            background: #2c3e50;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 16px;
+            white-space: nowrap;
+            z-index: 1000;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .translation::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 8px solid transparent;
+            border-top-color: #2c3e50;
+        }
+
+        .translation.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            padding: 40px 30px;
+            background: #f8f9fa;
+            flex-wrap: wrap;
+            border-top: 3px solid #e9ecef;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+            min-width: 160px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .btn-play {
+            background: linear-gradient(45deg, #27ae60, #2ecc71);
+            color: white;
+        }
+
+        .btn-stop {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 30px;
+            box-shadow: inset 0 3px 8px rgba(0,0,0,0.1);
+            border: 2px solid #e9ecef;
+        }
+
+        .speed-control span {
+            font-weight: bold;
+            color: #2c3e50;
+            font-size: 16px;
+        }
+
+        .speed-slider {
+            width: 120px;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        .speed-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            cursor: pointer;
+            border: none;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .story-container {
+                padding: 30px 25px;
+                font-size: 20px;
+            }
+            
+            .story-title {
+                font-size: 2.2em;
+                margin-bottom: 30px;
+            }
+
+            .btn {
+                min-width: 140px;
+                padding: 12px 25px;
+                font-size: 16px;
+            }
+
+            .speed-control {
+                padding: 12px 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .story-container {
+                padding: 20px 15px;
+                font-size: 18px;
+            }
+            
+            .story-title {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                padding: 25px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="progress-bar">
+            <div class="progress" id="progressBar"></div>
+        </div>
+
+        <div class="story-container">
+            <h2 class="story-title">Das kleine Haus</h2>
+            <div id="storyText">
+                <span class="sentence">Ich habe ein kleines Haus.</span>
+                <span class="sentence">Es ist sehr schön.</span>
+                <span class="sentence">Es hat einen Garten.</span>
+                <span class="sentence">Im Garten sind Blumen.</span>
+                <span class="sentence">Ich mag mein Haus.</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-play" id="playBtn">▶️ تشغيل</button>
+            <button class="btn btn-stop" id="stopBtn">⏹️ إيقاف</button>
+            
+            <div class="speed-control">
+                <span>السرعة:</span>
+                <input type="range" class="speed-slider" id="speedSlider" min="0.3" max="2" step="0.1" value="0.8">
+                <span id="speedValue">0.8x</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class GermanStoryReader {
+            constructor() {
+                this.sentences = document.querySelectorAll('.sentence');
+                this.currentSentenceIndex = 0;
+                this.isPlaying = false;
+                this.isPaused = false; // لم تعد تستخدم ولكن أبقيتها كجزء من الهيكل الأصلي
+                this.speech = null;
+                this.voices = [];
+                this.selectedVoice = null;
+                
+                this.initializeControls();
+                this.setupTranslationMode();
+                this.createTranslationDatabase();
+                this.loadVoices();
+            }
+
+            loadVoices() {
+                const loadVoicesWhenAvailable = () => {
+                    this.voices = speechSynthesis.getVoices();
+                    if (this.voices.length === 0) {
+                        setTimeout(loadVoicesWhenAvailable, 100);
+                        return;
+                    }
+                    
+                    this.selectedVoice = this.voices.find(voice => 
+                        voice.lang.startsWith('de') && voice.name.includes('Google')
+                    ) || this.voices.find(voice => 
+                        voice.lang.startsWith('de') && voice.name.includes('Microsoft')
+                    ) || this.voices.find(voice => 
+                        voice.lang.startsWith('de')
+                    ) || this.voices[0];
+                };
+
+                if (speechSynthesis.onvoiceschanged !== undefined) {
+                    speechSynthesis.onvoiceschanged = loadVoicesWhenAvailable;
+                }
+                loadVoicesWhenAvailable();
+            }
+
+            createTranslationDatabase() {
+                this.translations = {
+                    'Ich': 'أنا',
+                    'habe': 'لدي',
+                    'ein': 'واحد/ة',
+                    'kleines': 'صغير/ة',
+                    'Haus': 'منزل',
+                    'Es': 'هو/هي',
+                    'ist': 'يكون/تكون',
+                    'sehr': 'جداً',
+                    'schön': 'جميل/ة',
+                    'hat': 'لديه/لديها',
+                    'einen': 'واحد/ة',
+                    'Garten': 'حديقة',
+                    'Im': 'في الـ',
+                    'sind': 'يكون/تكون',
+                    'Blumen': 'زهور',
+                    'mag': 'أحب',
+                    'mein': 'ملكي'
+                };
+            }
+
+            initializeControls() {
+                const playBtn = document.getElementById('playBtn');
+                const stopBtn = document.getElementById('stopBtn');
+                const speedSlider = document.getElementById('speedSlider');
+                const speedValue = document.getElementById('speedValue');
+
+                playBtn.addEventListener('click', () => this.play());
+                stopBtn.addEventListener('click', () => this.stop());
+
+                speedSlider.addEventListener('input', (e) => {
+                    const speed = parseFloat(e.target.value);
+                    speedValue.textContent = speed + 'x';
+                    if (this.speech) {
+                        this.speech.rate = speed;
+                    }
+                });
+            }
+
+            setupTranslationMode() {
+                this.sentences.forEach(sentence => {
+                    const words = sentence.textContent.split(' ');
+                    sentence.innerHTML = words.map(word => {
+                        const cleanWord = word.replace(/[.,!?;:"()]/g, '');
+                        return `<span class="word" data-word="${cleanWord}">${word}</span>`;
+                    }).join(' ');
+                });
+
+                // تفعيل الترجمة التلقائية عند المرور بالفأرة
+                document.querySelectorAll('.word').forEach(word => {
+                    word.addEventListener('mouseover', this.showTranslation.bind(this));
+                    word.addEventListener('mouseout', this.hideTranslation.bind(this));
+                });
+            }
+
+            showTranslation(event) {
+                const word = event.target;
+                const wordText = word.dataset.word;
+                
+                // إذا كانت الترجمة موجودة بالفعل، لا تفعل شيئاً
+                if (word.querySelector('.translation')) return;
+
+                const translation = this.translations[wordText] || 'ترجمة غير متوفرة';
+                
+                const translationElement = document.createElement('div');
+                translationElement.className = 'translation';
+                translationElement.textContent = translation;
+                
+                word.appendChild(translationElement);
+                
+                // استخدام setTimeout للتأكد من أن العنصر قد تم إضافته للعرض
+                setTimeout(() => {
+                    translationElement.classList.add('show');
+                }, 50);
+            }
+
+            hideTranslation(event) {
+                const word = event.target;
+                const translationElement = word.querySelector('.translation');
+                if (translationElement) {
+                    translationElement.classList.remove('show');
+                    setTimeout(() => {
+                        if (translationElement.parentNode) {
+                            translationElement.remove();
+                        }
+                    }, 300); // نفس مدة الانتقال في CSS
+                }
+            }
+
+            play() {
+                if (!this.isPlaying) {
+                    this.isPlaying = true;
+                    this.isPaused = false; // التأكد من أننا لسنا في وضع الإيقاف المؤقت
+                    this.readSentences();
+                } else if (this.isPaused) { // إذا كانت متوقفة مؤقتاً
+                    this.isPaused = false;
+                    if (this.speech) {
+                        speechSynthesis.resume();
+                    }
+                }
+            }
+
+            stop() {
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.currentSentenceIndex = 0;
+                
+                if (this.speech) {
+                    speechSynthesis.cancel();
+                }
+                
+                this.sentences.forEach(sentence => {
+                    sentence.classList.remove('active');
+                });
+                
+                this.updateProgressBar();
+            }
+
+            readSentences() {
+                if (this.currentSentenceIndex >= this.sentences.length) {
+                    this.stop();
+                    return;
+                }
+
+                const currentSentence = this.sentences[this.currentSentenceIndex];
+                this.highlightSentence(currentSentence);
+
+                this.speech = new SpeechSynthesisUtterance(currentSentence.textContent);
+                this.speech.lang = 'de-DE';
+                this.speech.rate = parseFloat(document.getElementById('speedSlider').value);
+                this.speech.pitch = 1.0;
+                this.speech.volume = 1.0;
+                
+                if (this.selectedVoice) {
+                    this.speech.voice = this.selectedVoice;
+                }
+
+                this.speech.onend = () => {
+                    currentSentence.classList.remove('active');
+                    this.currentSentenceIndex++;
+                    this.updateProgressBar();
+                    
+                    if (this.isPlaying && !this.isPaused) {
+                        setTimeout(() => {
+                            this.readSentences();
+                        }, 500); // فاصل زمني أقصر قليلاً بين الجمل
+                    }
+                };
+
+                this.speech.onerror = (event) => {
+                    console.error('Speech synthesis error:', event.error);
+                    // في حالة الخطأ، حاول الانتقال للجملة التالية لتجنب التعليق
+                    this.stop(); 
+                    this.isPlaying = true; // إعادة تشغيل لضمان استمرار العملية
+                    this.currentSentenceIndex++;
+                    this.readSentences();
+                };
+
+                speechSynthesis.speak(this.speech);
+            }
+
+            highlightSentence(sentence) {
+                this.sentences.forEach(s => s.classList.remove('active'));
+                sentence.classList.add('active');
+                sentence.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            updateProgressBar() {
+                const progress = (this.currentSentenceIndex / this.sentences.length) * 100;
+                document.getElementById('progressBar').style.width = progress + '%';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            new GermanStoryReader();
+        });
+    </script>
+</body>
+  </html>
